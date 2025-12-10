@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Juego con Enemigo</title>
+    <style>
+        canvas {
+            background: #eee;
+            display: block;
+            margin: 20px auto;
+            border: 2px solid #333;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = { x: 180, y: 180, size: 30, speed: 4 };
+let target = { x: Math.random()*350, y: Math.random()*350, size: 15 };
+
+let enemy = null; 
+
+let keys = {};
+let score = 0;
+
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function movePlayer() {
+    if (keys["ArrowUp"])    player.y -= player.speed;
+    if (keys["ArrowDown"])  player.y += player.speed;
+    if (keys["ArrowLeft"])  player.x -= player.speed;
+    if (keys["ArrowRight"]) player.x += player.speed;
+
+
+    player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
+    player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
+}
+
+function spawnEnemy() {
+    enemy = {
+        x: Math.random()*350,
+        y: Math.random()*350,
+        size: 20,
+        speed: 2
+    };
+}
+
+function moveEnemy() {
+    if (!enemy) return;
+
+    let dx = player.x - enemy.x;
+    let dy = player.y - enemy.y;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+
+    enemy.x += (dx / dist) * enemy.speed;
+    enemy.y += (dy / dist) * enemy.speed;
+}
+
+function checkCollisions() {
+    let dx = player.x - target.x;
+    let dy = player.y - target.y;
+    let distance = Math.sqrt(dx*dx + dy*dy);
+
+    if (distance < player.size) {
+        score++;
+        target.x = Math.random()*350;
+        target.y = Math.random()*350;
+
+        if (score % 5 === 0) {
+            spawnEnemy();
+        }
+    }
+
+    if (enemy) {
+        let ex = player.x - enemy.x;
+        let ey = player.y - enemy.y;
+        let edistance = Math.sqrt(ex*ex + ey*ey);
+
+        if (edistance < player.size) {
+            alert("¡Perdiste! Puntaje final: " + score);
+            resetGame();
+        }
+    }
+}
+
+function resetGame() {
+    player = { x: 180, y: 180, size: 30, speed: 4 };
+    target = { x: Math.random()*350, y: Math.random()*350, size: 15 };
+    enemy = null;
+    score = 0;
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    
+    ctx.fillStyle = "blue";
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+
+    // Objetivo
+    ctx.fillStyle = "red";
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, target.size, 0, Math.PI*2);
+    ctx.fill();
+
+    if (enemy) {
+        ctx.fillStyle = "purple";
+        ctx.beginPath();
+        ctx.arc(enemy.x, enemy.y, enemy.size, 0, Math.PI*2);
+        ctx.fill();
+    }
+
+    ctx.fillStyle = "black";
+    ctx.font = "20px Arial";
+    ctx.fillText("Puntos: " + score, 10, 25);
+}
+
+function gameLoop() {
+    movePlayer();
+    moveEnemy();
+    checkCollisions();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
